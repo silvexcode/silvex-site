@@ -1,0 +1,59 @@
+# =============================================================================
+# silvex.ai — Apache config для Namecheap Stellar (опционально, но полезно)
+# =============================================================================
+# Этот файл задаёт три вещи:
+#   1. Принудительный HTTPS (если AutoSSL отдаёт сертификат)
+#   2. Редирект www.silvex.ai → silvex.ai (canonical хост, лучше для SEO)
+#   3. Долгие cache-headers для статики (PNG, CSS) — быстрее повторные открытия
+# =============================================================================
+
+# --- 1. Default file ---------------------------------------------------------
+DirectoryIndex index.html
+
+# --- 2. HTTPS + canonical host -----------------------------------------------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Force HTTPS
+  RewriteCond %{HTTPS} off
+  RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # www → non-www
+  RewriteCond %{HTTP_HOST} ^www\.silvex\.ai$ [NC]
+  RewriteRule ^(.*)$ https://silvex.ai/$1 [L,R=301]
+</IfModule>
+
+# --- 3. Cache headers для статики --------------------------------------------
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/png            "access plus 1 month"
+  ExpiresByType image/jpeg           "access plus 1 month"
+  ExpiresByType image/svg+xml        "access plus 1 month"
+  ExpiresByType image/x-icon         "access plus 1 month"
+  ExpiresByType text/css             "access plus 7 days"
+  ExpiresByType application/xml      "access plus 1 day"
+  ExpiresDefault                     "access plus 1 hour"
+</IfModule>
+
+# --- 4. Gzip / Brotli compression --------------------------------------------
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/xml image/svg+xml
+</IfModule>
+
+# --- 5. Security headers (минимум) -------------------------------------------
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  Header set Permissions-Policy "interest-cohort=()"
+</IfModule>
+
+# --- 6. Скрыть ненужное ------------------------------------------------------
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>
+<Files "DEPLOY.md">
+  Require all denied
+</Files>
+<Files "README.md">
+  Require all denied
+</Files>

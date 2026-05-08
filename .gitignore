@@ -1,0 +1,40 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Local previews / drafts
+.preview/
+draft/
+*.local.html
+
+# Secrets — never commit
+.env
+.env.*
+*.pem
+*.key
+secrets/
+
+# Backups (от deploy.sh)
+silvex-backups/
+*.bak
+*.bak.*
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+
+# Local deploy script (использует SSH-ключ из ~/.ssh/, не для repo)
+deploy.sh
+deploy.sh.*

@@ -1,0 +1,16 @@
+{
+  "_comment_about_format": "Этот файл — пример для notes.json. Скопируй его как notes.json (без .example) и редактируй. Формат: 'строка-подстрока для матчинга в title' → 'твой комментарий'. Регистр игнорируется. Для каждого item первая совпавшая подстрока выигрывает. Удаляй любые ключи начинающиеся с _ — это просто документация.",
+  "_comment_examples_below": "Удали примеры ниже когда напишешь свои — они только показывают формат.",
+
+  "Resolv Labs": "Classic privileged-key risk — exactly what multisigs and timelocks mitigate. Reminder why custom audits matter even with formal verification.",
+  "Venus Protocol": "Fourth incident in five years on this protocol. Track record matters when assessing platform risk vs nominal yield.",
+  "Aave": "Mature codebase, but oracle config edge cases keep producing edge-case losses. Worth studying for defenders.",
+  "Code4rena": "C4 reports remain the gold standard for understanding live audit findings — read the H/M severity sections specifically.",
+
+  "_comment_tips": [
+    "Подстрока должна быть достаточно уникальной чтобы не цеплять не те статьи (например 'Resolv' лучше чем 'private key')",
+    "Записывай ноты на английском — они показываются и на EN и на RU страницах одинаково",
+    "Можно цеплять короткие универсальные паттерны: 'reentrancy' → 'Ещё один пример CEI-нарушения'",
+    "Для security-комьюнити ценны комментарии типа: 'это могли поймать через X/Y/Z', 'связано с CVE-XXXX', 'аналогично эксплойту YYY 2024 года'"
+  ]
+}

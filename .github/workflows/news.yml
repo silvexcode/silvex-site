@@ -1,0 +1,95 @@
+name: Build news and deploy
+
+# Запускается:
+#   - каждые 6 часов автоматически (можно изменить cron-expression)
+#   - вручную через "Run workflow" в Actions tab на GitHub
+#
+# Нужны Secrets в Settings → Secrets and variables → Actions:
+#   SSH_PRIVATE_KEY  — содержимое ~/.ssh/silvex_stellar (private key)
+#   SSH_HOST         — server377.web-hosting.com
+#   SSH_PORT         — 21098
+#   SSH_USER         — silvlles
+#   REMOTE_PATH      — public_html
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'      # каждые 6 часов в :00 минут
+  workflow_dispatch: {}         # ручной запуск через UI
+
+# Чтобы два прогона одновременно не конфликтовали при deploy
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Build news pages
+        run: |
+          python3 scripts/build-news.py
+          echo "===== Generated news files: ====="
+          ls -la silvexcode/news/ ru/silvexcode/news/
+
+      - name: Setup SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Auto-accept host fingerprint (since shared hosting fingerprint stable)
+          ssh-keyscan -p $SSH_PORT $SSH_HOST >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Deploy via lftp
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          REMOTE_PATH: ${{ secrets.REMOTE_PATH }}
+        run: |
+          lftp <<LFTP_EOF
+          set sftp:connect-program "ssh -a -x -i $HOME/.ssh/deploy_key -p $SSH_PORT -o StrictHostKeyChecking=accept-new"
+          open sftp://$SSH_USER:@$SSH_HOST:$SSH_PORT
+          mirror -R --delete --verbose=1 \
+              --exclude-glob '.well-known' \
+              --exclude-glob '.well-known/*' \
+              --exclude-glob 'cgi-bin' \
+              --exclude-glob 'cgi-bin/*' \
+              --exclude-glob '.github' \
+              --exclude-glob '.github/*' \
+              --exclude-glob '.git' \
+              --exclude-glob '.git/*' \
+              --exclude-glob 'scripts' \
+              --exclude-glob 'scripts/*' \
+              --exclude-glob 'README.md' \
+              --exclude-glob 'DEPLOY.md' \
+              --exclude-glob '.gitignore' \
+              --exclude-glob 'deploy.sh' \
+              --exclude-glob 'deploy.sh.bak.*' \
+              --exclude-glob 'silvex-backups' \
+              --exclude-glob 'notes.json.example' \
+              --exclude-glob '.DS_Store' \
+              ./ $REMOTE_PATH/
+          bye
+          LFTP_EOF
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "Build+deploy complete."
+          echo "View live: https://silvex.ai/silvexcode/news/"
